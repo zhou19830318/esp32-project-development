@@ -144,6 +144,8 @@ idf.py -p <PORT> monitor
 
 本仓库是一个单文件 Skill，核心文件为 [`SKILL.md`](./SKILL.md)。将它复制到 AI 编程工具支持的 skills 目录，或将其内容合并到项目级的开发规则文件中。
 
+仓库还提供了一个不依赖特定开发板 GPIO 的 [ESP-IDF 快速开始示例](./examples/quickstart/)。它只输出芯片信息、内存水位、复位原因和每秒 heartbeat，用于先验证工具链、编译、烧录和串口监视链路，再开始接入实际外设。
+
 对于 Manus，直接使用仓库中的 [`SKILL.md`](https://github.com/zhou19830318/esp32-project-development/blob/main/SKILL.md) 即可。Skill 的元数据会在任务匹配时触发，正文会在进入 ESP32 开发任务后加载。
 
 它可以和项目自己的规则组合使用，例如：
@@ -158,6 +160,17 @@ idf.py -p <PORT> monitor
 ```
 
 项目自己的硬件事实和验收标准优先于 Skill 中的示例。Skill 只提供通用流程和风险边界。
+
+### 快速开始示例
+
+```bash
+cd examples/quickstart
+idf.py set-target <target>
+idf.py build
+idf.py -p <PORT> flash monitor
+```
+
+完整说明、预期日志和串口排障步骤见 [`examples/quickstart/README.md`](./examples/quickstart/README.md)。
 
 ## 权威参考
 
@@ -189,7 +202,9 @@ idf.py -p <PORT> monitor
 ```text
 esp32-project-development/
 ├── SKILL.md       # AI 实际加载的技能规则
-└── README.md      # 面向 GitHub 用户的项目说明
+├── README.md      # 面向 GitHub 用户的项目说明
+└── examples/
+    └── quickstart/ # 不依赖特定 GPIO 的 ESP-IDF 冒烟测试项目
 ```
 
 ## 许可证
