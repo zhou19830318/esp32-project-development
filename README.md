@@ -129,6 +129,116 @@ idf.py -p <PORT> monitor
 
 无法接触真实设备时，AI 必须明确说明硬件验证尚未完成，并给出用户可以执行的命令、接线前提和预期日志。
 
+## 使用向导
+
+按下面的顺序使用本仓库，先验证工具链和开发板，再让 AI 进入真实功能开发。第一次使用不建议直接从传感器、联网或 OTA 开始。
+
+### 第 1 步：准备硬件和软件信息
+
+准备好开发板、数据线、原理图或官方板卡链接，并确认 USB 数据线支持数据传输。记录以下最少信息：
+
+```text
+芯片：ESP32 / ESP32-S3 / ESP32-C3 / ...
+开发板或模组：
+串口：COM3 / /dev/ttyUSB0 / /dev/cu.usbmodem-...
+ESP-IDF、Arduino 或 PlatformIO 版本：
+外设和 GPIO：
+供电电压与峰值电流：
+目标功能和验收标准：
+```
+
+如果芯片型号、GPIO、供电或版本不确定，先标记为 `UNKNOWN`。不要让 AI 根据相似开发板名称猜测引脚。
+
+### 第 2 步：让 AI 读取 Skill 和项目事实
+
+将 [`SKILL.md`](./SKILL.md) 放入 AI 编程助手支持的 skills 目录，或者把它作为项目规则加载。向 AI 提供硬件事实、现有工程目录、构建命令和错误日志，并明确要求它先输出：
+
+1. 当前硬件和软件假设。
+2. 仍然缺失、需要确认的信息。
+3. 最小实现计划。
+4. 每一步对应的验证方式。
+
+可以直接使用下面的启动提示：
+
+```text
+请使用 ESP32 Project Development Skill 开始这个项目。
+先不要写代码。先读取项目结构并整理：
+1. SoC、revision、开发板、Flash/PSRAM 和供电事实；
+2. ESP-IDF/Arduino/PlatformIO 版本和构建入口；
+3. 已知 GPIO、总线、外设和潜在冲突；
+4. 未知项、风险和需要我确认的问题；
+5. 最小可验证实现计划和验收标准。
+确认后再修改文件，并保持改动最小。
+```
+
+### 第 3 步：先运行快速开始示例
+
+在仓库根目录执行：
+
+```bash
+cd examples/quickstart
+idf.py --version
+idf.py --list-targets
+idf.py set-target <target>
+idf.py build
+idf.py -p <PORT> flash monitor
+```
+
+例如 ESP32-C3：
+
+```bash
+cd examples/quickstart
+idf.py set-target esp32c3
+idf.py build
+idf.py -p /dev/ttyUSB0 flash monitor
+```
+
+Windows 将串口替换为 `COM3` 等端口；macOS 常见端口为 `/dev/cu.usbmodem-*` 或 `/dev/cu.usbserial-*`。完整说明见 [`examples/quickstart/README.md`](./examples/quickstart/README.md)。
+
+看到 ESP-IDF 版本、芯片信息、复位原因和每秒递增的 `heartbeat` 后，才算基础工具链验证通过。退出串口监视器使用 `Ctrl+]`。
+
+### 第 4 步：创建或接入真实项目
+
+快速开始通过后，让 AI 根据实际需求逐步接入功能。建议顺序如下：
+
+1. 建立或确认硬件事实表和 pin budget。
+2. 只初始化一个 GPIO 或一个外设，并通过日志/仪器验证。
+3. 明确任务、队列、超时、错误码、重试和资源所有权。
+4. 再接入网络、存储、显示、执行器或其他业务功能。
+5. 为断线、外设拔出、边界输入、复位和掉电补充异常路径。
+
+每完成一个功能，都要求 AI 报告“已编译、已烧录、已在真实硬件验证”中的具体状态，不要只接受“代码完成”。
+
+### 第 5 步：进入生产级开发
+
+功能可运行后，再补齐生产能力：
+
+- 固定 ESP-IDF/Arduino/PlatformIO、工具链和组件版本。
+- 审查 `sdkconfig`、`partitions.csv`、`dependencies.lock` 和镜像大小。
+- 验证 NVS 数据迁移、文件系统容量和掉电行为。
+- 配置 TLS、凭据保护、NVS Encryption、Secure Boot、Flash Encryption 和 OTA 回滚。
+- 测量堆/栈水位、看门狗、日志吞吐、启动时间、功耗和关键时延。
+- 建立 host/Unity/pytest-embedded、真实硬件、长稳和故障注入测试。
+
+不要把关闭安全机制、关闭 watchdog、无限重试或增加固定延时当作生产修复方案。
+
+### 第 6 步：提交和发布前检查
+
+发布前至少确认：
+
+```text
+[ ] clean build 可复现
+[ ] 目标 SoC、revision 和分区表已确认
+[ ] 真实硬件可以烧录、启动和恢复
+[ ] 关键外设和网络异常路径已测试
+[ ] 堆、栈、watchdog、功耗和日志已测量
+[ ] OTA、回滚、签名和反回滚已验证（如适用）
+[ ] 未提交密码、token、私钥或生产凭据
+[ ] 已保存 ELF、map、flash_args、镜像 digest 和测试日志
+```
+
+如果没有真实硬件、示波器、电流计或安全烧录环境，明确把相应项目标记为“未验证”，不要用静态代码阅读替代实测结论。
+
 ## 生产级质量门禁
 
 | 阶段 | 最低要求 |
